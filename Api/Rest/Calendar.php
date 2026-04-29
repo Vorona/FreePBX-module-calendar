@@ -151,7 +151,7 @@ class Calendar extends Base {
             }
             $response->getBody()->write(json_encode($ret));
             return $response->withHeader('Content-Type', 'application/json');
-        })->add($this->checkAllReadScopeMiddleware());
+        })->add($this->checkAllWriteScopeMiddleware());
 
         /**
          * @verb    GET
@@ -208,6 +208,6 @@ class Calendar extends Base {
             }
             $response->getBody()->write(json_encode($ret));
             return $response->withHeader('Content-Type', 'application/json');
-        })->add($this->checkAllReadScopeMiddleware());
+        })->add($this->checkAllWriteScopeMiddleware());
     }
 }
