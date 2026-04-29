@@ -38,49 +38,6 @@ class Calendar extends Base {
 
         /**
          * @verb    GET
-         * @returns - the calendar data
-         * @uri     /calendar/:id
-         */
-        $app->get('/{id}', function($request, $response, $args) use($freepbx) {
-            $calendar = $freepbx->Calendar->getCalendarById($args['id']);
-            if (!$calendar) {
-                $response->getBody()->write(json_encode(false));
-                return $response->withHeader('Content-Type', 'application/json');
-            }
-
-            $entry = new \stdClass();
-            $entry->id = $calendar['id'];
-            $entry->name = $calendar['name'];
-            $entry->description = $calendar['description'];
-            $entry->timezone = $calendar['timezone'];
-            switch ($calendar['type']) {
-                case 'local':
-                    break;
-                case 'ical':
-                    $entry->url = $calendar['url'];
-                    $entry->next = $calendar['next'];
-                    break;
-                case 'ews':
-                    $entry->email = $calendar['email'];
-                    $entry->username = $calendar['username'];
-                    $entry->password = $calendar['password'];
-                    $entry->url = $calendar['url'];
-                    $entry->version = $calendar['version'];
-                    break;
-                case 'caldav':
-                    $entry->purl = $calendar['purl'];
-                    $entry->username = $calendar['username'];
-                    $entry->password = $calendar['password'];
-                    break;
-            }
-
-            $entry = !empty($entry) ? $entry : false;
-            $response->getBody()->write(json_encode($entry));
-            return $response->withHeader('Content-Type', 'application/json');
-        })->add($this->checkAllReadScopeMiddleware());
-
-        /**
-         * @verb    GET
          * @returns - the calendar groups list
          * @uri     /calendar/groups
          */
@@ -92,10 +49,10 @@ class Calendar extends Base {
                 $entry = new \stdClass();
                 $entry->id = $id;
                 $entry->name = $group['name'];
-                $entry->calendars = $group['calendars'] ?? [];
-                $entry->categories = $group['categories'] ?? [];
-                $entry->events = $group['events'] ?? [];
-                $entry->expand = $group['expand'] ?? false;
+                $entry->calendars = isset($group['calendars']) ? $group['calendars'] : [];
+                $entry->categories = isset($group['categories']) ? $group['categories'] : [];
+                $entry->events = isset($group['events']) ? $group['events'] : [];
+                $entry->expand = isset($group['expand']) ? $group['expand'] : false;
                 $list[$id] = $entry;
             }
 
@@ -137,16 +94,16 @@ class Calendar extends Base {
                 $params['name'] = $group['name'];
             }
             if (!isset($params['calendars'])) {
-                $params['calendars'] = $group['calendars'] ?? [];
+                $params['calendars'] = isset($group['calendars']) ? $group['calendars'] : [];
             }
             if (!isset($params['categories'])) {
-                $params['categories'] = $group['categories'] ?? [];
+                $params['categories'] = isset($group['categories']) ? $group['categories'] : [];
             }
             if (!isset($params['events'])) {
-                $params['events'] = $group['events'] ?? [];
+                $params['events'] = isset($group['events']) ? $group['events'] : [];
             }
             if (!isset($params['expand'])) {
-                $params['expand'] = $group['expand'] ?? false;
+                $params['expand'] = isset($group['expand']) ? $group['expand'] : false;
             }
 
             try {
@@ -158,6 +115,49 @@ class Calendar extends Base {
             $response->getBody()->write(json_encode($ret));
             return $response->withHeader('Content-Type', 'application/json');
         })->add($this->checkAllWriteScopeMiddleware());
+
+        /**
+         * @verb    GET
+         * @returns - the calendar data
+         * @uri     /calendar/:id
+         */
+        $app->get('/{id}', function($request, $response, $args) use($freepbx) {
+            $calendar = $freepbx->Calendar->getCalendarById($args['id']);
+            if (!$calendar) {
+                $response->getBody()->write(json_encode(false));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+
+            $entry = new \stdClass();
+            $entry->id = $calendar['id'];
+            $entry->name = $calendar['name'];
+            $entry->description = $calendar['description'];
+            $entry->timezone = $calendar['timezone'];
+            switch ($calendar['type']) {
+                case 'local':
+                    break;
+                case 'ical':
+                    $entry->url = $calendar['url'];
+                    $entry->next = $calendar['next'];
+                    break;
+                case 'ews':
+                    $entry->email = $calendar['email'];
+                    $entry->username = $calendar['username'];
+                    $entry->password = $calendar['password'];
+                    $entry->url = $calendar['url'];
+                    $entry->version = $calendar['version'];
+                    break;
+                case 'caldav':
+                    $entry->purl = $calendar['purl'];
+                    $entry->username = $calendar['username'];
+                    $entry->password = $calendar['password'];
+                    break;
+            }
+
+            $entry = !empty($entry) ? $entry : false;
+            $response->getBody()->write(json_encode($entry));
+            return $response->withHeader('Content-Type', 'application/json');
+        })->add($this->checkAllReadScopeMiddleware());
 
         /**
          * @verb    PUT
