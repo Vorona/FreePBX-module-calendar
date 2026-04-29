@@ -80,6 +80,86 @@ class Calendar extends Base {
         })->add($this->checkAllReadScopeMiddleware());
 
         /**
+         * @verb    GET
+         * @returns - the calendar groups list
+         * @uri     /calendar/groups
+         */
+        $app->get('/groups', function($request, $response, $args) use($freepbx) {
+            $list = [];
+            $groups = $freepbx->Calendar->listGroups();
+
+            foreach ($groups as $id => $group) {
+                $entry = new \stdClass();
+                $entry->id = $id;
+                $entry->name = $group['name'];
+                $entry->calendars = $group['calendars'] ?? [];
+                $entry->categories = $group['categories'] ?? [];
+                $entry->events = $group['events'] ?? [];
+                $entry->expand = $group['expand'] ?? false;
+                $list[$id] = $entry;
+            }
+
+            $list = !empty($list)? $list : false;
+            $response->getBody()->write(json_encode($list));
+            return $response->withHeader('Content-Type', 'application/json');
+        })->add($this->checkAllReadScopeMiddleware());
+
+        /**
+         * @verb    GET
+         * @returns - the calendar group data
+         * @uri     /calendar/groups/:id
+         */
+        $app->get('/groups/{id}', function($request, $response, $args) use($freepbx) {
+            $group = $freepbx->Calendar->getGroup($args['id']);
+            if (!$group) {
+                $response->getBody()->write(json_encode(false));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+
+            $response->getBody()->write(json_encode($group));
+            return $response->withHeader('Content-Type', 'application/json');
+        })->add($this->checkAllReadScopeMiddleware());
+
+        /**
+         * @verb    PUT
+         * @returns - edit result
+         * @uri     /calendar/groups/:id
+         */
+        $app->put('/groups/{id}', function($request, $response, $args) use($freepbx) {
+            $group = $freepbx->Calendar->getGroup($args['id']);
+            if (!$group) {
+                $response->getBody()->write(json_encode(false));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+
+            $params = $request->getParsedBody();
+            if (!isset($params['name'])) {
+                $params['name'] = $group['name'];
+            }
+            if (!isset($params['calendars'])) {
+                $params['calendars'] = $group['calendars'] ?? [];
+            }
+            if (!isset($params['categories'])) {
+                $params['categories'] = $group['categories'] ?? [];
+            }
+            if (!isset($params['events'])) {
+                $params['events'] = $group['events'] ?? [];
+            }
+            if (!isset($params['expand'])) {
+                $params['expand'] = $group['expand'] ?? false;
+            }
+
+            try {
+                $ret = $freepbx->Calendar->updateGroup($args['id'], $params['name'], $params['calendars'], $params['categories'], $params['events'], $params['expand']);
+                needreload();
+            } catch (\Exception) {
+                $ret = false;
+            }
+            $response->getBody()->write(json_encode($ret));
+            return $response->withHeader('Content-Type', 'application/json');
+        })->add($this->checkAllWriteScopeMiddleware());
+
+        /**
          * @verb    PUT
          * @returns - edit result
          * @uri     /calendar/:id
