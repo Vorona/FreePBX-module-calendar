@@ -155,7 +155,7 @@ class Calendar extends Base {
 
         /**
          * @verb    GET
-         * @returns - a list of next events for a given date (or today)
+         * @returns - a list of next events for a given date (or today), or all events between start and end
          * @uri     /calendar/events/:id
          */
         $app->get('/events/{id}', function($request, $response, $args) use($freepbx) {
@@ -165,10 +165,18 @@ class Calendar extends Base {
                 return $response->withHeader('Content-Type', 'application/json');
             }
             $params = $request->getParsedBody();
-            if (!empty($params['date'])) {
-                $calendar['calendar']->setNow($params['date']);
+
+            if (!empty($params['start']) && !empty($params['end'])) {
+                $start = new \DateTime($params['start']);
+                $end = new \DateTime($params['end']);
+                $events = $calendar['calendar']->getEventsBetween($start, $end);
+            } else {
+                // Legacy behavior: get next event for a specific date or today
+                if (!empty($params['date'])) {
+                    $calendar['calendar']->setNow($params['date']);
+                }
+                $events = $calendar['calendar']->getNextEvent();
             }
-            $events = $calendar['calendar']->getNextEvent();
             $response->getBody()->write(json_encode($events));
             return $response->withHeader('Content-Type', 'application/json');
         })->add($this->checkAllReadScopeMiddleware());
