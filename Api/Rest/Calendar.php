@@ -289,5 +289,34 @@ class Calendar extends Base {
             $response->getBody()->write(json_encode($ret));
             return $response->withHeader('Content-Type', 'application/json');
         })->add($this->checkAllWriteScopeMiddleware());
+
+        /**
+         * @verb    DELETE
+         * @returns - the result for deleting an event from a calendar
+         * @uri     /calendar/events/:id
+         */
+        $app->delete('/events/{id}', function($request, $response, $args) use($freepbx) {
+            $calendar = $freepbx->Calendar->getCalendarById($args['id']);
+            if (empty($calendar) || $calendar['type'] !== 'local') {
+                $response->getBody()->write(json_encode(false));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+
+            $params = $request->getParsedBody();
+            if (empty($params['eventid'])) {
+                $response->getBody()->write(json_encode(false));
+                return $response->withHeader('Content-Type', 'application/json');
+            }
+
+            try {
+                $calendar['calendar']->deleteEvent($params['eventid']);
+                needreload();
+                $ret = true;
+            } catch (\Exception) {
+                $ret = false;
+            }
+            $response->getBody()->write(json_encode($ret));
+            return $response->withHeader('Content-Type', 'application/json');
+        })->add($this->checkAllWriteScopeMiddleware());
     }
 }
